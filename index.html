@@ -1103,7 +1103,6 @@
               <span id="statusDot" class="dot"></span>
               <span id="statusText">idle</span>
             </div>
-            <button id="primaryAction" class="button primary" type="button"></button>
           </div>
         </div>
       </header>
@@ -1372,6 +1371,10 @@
         emergencyPhone: "116",
       };
 
+      const CRITICAL_ALERT_ENDPOINT =
+        "http://tukuntech-backend.duckdns.org/api/v1/alerts/check/critical";
+      const ALERT_POLL_INTERVAL_MS = 5000;
+
       const icons = {
         "activity": '<path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>',
         "alert-triangle":
@@ -1407,6 +1410,8 @@
         typed: "",
         contactSeconds: 0,
         emergencySeconds: 0,
+        seenCriticalAlertKeys: new Set(),
+        alertPollingInFlight: false,
       };
 
       const $ = (selector) => document.querySelector(selector);
@@ -1474,6 +1479,78 @@
         });
       }
 
+      function formatMeasuredAt(value) {
+        if (!value) return nowTime();
+
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return value;
+
+        return date.toLocaleString("es-PE", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
+
+      function getAlertKey(alert) {
+        return [
+          alert.patientId || "",
+          alert.measuredAt || "",
+          Array.isArray(alert.anomalyDetails) ? alert.anomalyDetails.join("|") : "",
+        ].join("::");
+      }
+
+      function getCriticalMetric(details) {
+        if (details.length === 1) return details[0].split(":")[0] || "Alerta critica";
+        if (details.length > 1) return `${details.length} alertas clinicas`;
+        return "Alerta critica";
+      }
+
+      function getCriticalValue(details) {
+        if (!details.length) return "Paciente en estado critico";
+        if (details.length === 1) return details[0];
+        return details.join(" | ");
+      }
+
+      function mapApiAlertToSimulation(alert) {
+        const details = Array.isArray(alert.anomalyDetails)
+          ? alert.anomalyDetails.filter(Boolean)
+          : [];
+        const detailText = details.length
+          ? details.join(", ")
+          : "se detecto una condicion critica";
+
+        return {
+          patientName: alert.patientName || SAMPLE.patientName,
+          patientId: alert.patientId || SAMPLE.patientId,
+          criticalMetric: getCriticalMetric(details),
+          criticalValue: getCriticalValue(details),
+          severity: "Critica",
+          timestamp: formatMeasuredAt(alert.measuredAt),
+          contactName: alert.emergencyContactName || SAMPLE.contactName,
+          contactRelationship: "Contacto de emergencia",
+          contactPhone: alert.emergencyContactPhone || SAMPLE.contactPhone,
+          smsMessage: `Alerta critica: ${
+            alert.patientName || SAMPLE.patientName
+          } presenta ${detailText}. Se recomienda atencion inmediata.`,
+          emergencyServiceName: SAMPLE.emergencyServiceName,
+          emergencyPhone: SAMPLE.emergencyPhone,
+        };
+      }
+
+      function findNewCriticalAlert(responseData) {
+        const alerts = Array.isArray(responseData) ? responseData : [responseData];
+
+        return alerts.find((alert) => {
+          if (!alert || alert.hasCriticalAlert !== true) return false;
+
+          const key = getAlertKey(alert);
+          return key && !state.seenCriticalAlertKeys.has(key);
+        });
+      }
+
       function bindPayload(data) {
         $$("[data-field]").forEach((node) => {
           const key = node.getAttribute("data-field");
@@ -1491,11 +1568,6 @@
         $("#brandMark").classList.toggle("is-active", active);
         $("#statusDot").classList.toggle("danger", active);
         $("#statusText").textContent = state.status;
-
-        const action = $("#primaryAction");
-        action.className = active ? "button ghost" : "button primary";
-        action.innerHTML = active ? "Reiniciar" : `${svg("siren", "icon-sm")} Simular alerta critica`;
-        action.onclick = active ? reset : () => handleCriticalAlert(SAMPLE);
 
         $("#idleView").classList.toggle("hidden", active);
         $("#alertView").classList.toggle("hidden", !active);
@@ -1682,6 +1754,38 @@
         renderAll();
       }
 
+      async function checkCriticalAlerts() {
+        if (state.alertPollingInFlight) return;
+
+        state.alertPollingInFlight = true;
+        try {
+          const response = await fetch(CRITICAL_ALERT_ENDPOINT, {
+            cache: "no-store",
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const data = await response.json();
+          const criticalAlert = findNewCriticalAlert(data);
+
+          if (!criticalAlert) return;
+
+          state.seenCriticalAlertKeys.add(getAlertKey(criticalAlert));
+          handleCriticalAlert(mapApiAlertToSimulation(criticalAlert));
+        } catch (error) {
+          console.warn("No se pudo consultar alertas criticas", error);
+        } finally {
+          state.alertPollingInFlight = false;
+        }
+      }
+
+      function startCriticalAlertPolling() {
+        checkCriticalAlerts();
+        setInterval(checkCriticalAlerts, ALERT_POLL_INTERVAL_MS);
+      }
+
       window.handleCriticalAlert = handleCriticalAlert;
       window.addEventListener("critical-alert", (event) => {
         if (event.detail) handleCriticalAlert(event.detail);
@@ -1699,6 +1803,7 @@
 
       installIcons();
       renderAll();
+      startCriticalAlertPolling();
     </script>
   </body>
 </html>
