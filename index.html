@@ -1,0 +1,1704 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Centro de Respuesta - Simulacion de Alerta Critica</title>
+    <meta
+      name="description"
+      content="Simulacion visual de respuesta ante alertas medicas criticas en tiempo real."
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --slate-950: #020617;
+        --slate-900: #0f172a;
+        --slate-800: #1e293b;
+        --slate-700: #334155;
+        --slate-500: #64748b;
+        --slate-400: #94a3b8;
+        --slate-200: #e2e8f0;
+        --slate-100: #f1f5f9;
+        --red-950: #450a0a;
+        --red-900: #7f1d1d;
+        --red-800: #991b1b;
+        --red-700: #b91c1c;
+        --red-600: #dc2626;
+        --red-500: #ef4444;
+        --red-400: #f87171;
+        --red-300: #fca5a5;
+        --red-200: #fecaca;
+        --blue-700: #1d4ed8;
+        --blue-600: #2563eb;
+        --blue-500: #3b82f6;
+        --blue-400: #60a5fa;
+        --blue-300: #93c5fd;
+        --emerald-500: #10b981;
+        --emerald-400: #34d399;
+        --emerald-300: #6ee7b7;
+        --amber-500: #f59e0b;
+        --amber-400: #fbbf24;
+        --amber-300: #fcd34d;
+        --yellow-500: #eab308;
+        --yellow-200: #fef08a;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--slate-950);
+        color: #fff;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      button {
+        border: 0;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .app {
+        position: relative;
+        min-height: 100vh;
+        overflow-x: hidden;
+        background: var(--slate-950);
+      }
+
+      .app::before {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        content: "";
+        background:
+          radial-gradient(ellipse at top, rgb(239 68 68 / 0.08), transparent 60%),
+          linear-gradient(rgb(255 255 255 / 0.02) 1px, transparent 1px),
+          linear-gradient(90deg, rgb(255 255 255 / 0.02) 1px, transparent 1px);
+        background-size: auto, 44px 44px, 44px 44px;
+      }
+
+      .topbar {
+        position: relative;
+        border-bottom: 1px solid rgb(255 255 255 / 0.1);
+        background: rgb(2 6 23 / 0.82);
+        backdrop-filter: blur(14px);
+      }
+
+      .topbar-inner,
+      .main {
+        width: min(1600px, 100%);
+        margin: 0 auto;
+      }
+
+      .topbar-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding: 16px 24px;
+      }
+
+      .brand,
+      .brand-title,
+      .actions,
+      .status-chip,
+      .column-title,
+      .stat,
+      .sms-recipient,
+      .row,
+      .message-meta,
+      .emergency-pill,
+      .warning-note,
+      .control-grid button {
+        display: flex;
+        align-items: center;
+      }
+
+      .brand {
+        gap: 12px;
+        min-width: min(100%, 320px);
+      }
+
+      .brand-mark {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        flex: 0 0 auto;
+        border-radius: 10px;
+        background: rgb(239 68 68 / 0.15);
+        box-shadow: inset 0 0 0 1px rgb(248 113 113 / 0.4);
+        color: var(--red-400);
+      }
+
+      .brand-mark.is-active::before,
+      .brand-mark.is-active::after {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        content: "";
+        background: var(--red-500);
+      }
+
+      .brand-mark.is-active::before {
+        animation: ping 1.3s cubic-bezier(0, 0, 0.2, 1) infinite;
+        opacity: 0.75;
+      }
+
+      .brand-title {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: clamp(17px, 2vw, 20px);
+        line-height: 1.15;
+      }
+
+      .brand-title p,
+      .footer,
+      .muted {
+        color: rgb(255 255 255 / 0.5);
+      }
+
+      .brand-title p {
+        font-size: 12px;
+      }
+
+      .actions {
+        gap: 8px;
+      }
+
+      .status-chip {
+        gap: 8px;
+        min-height: 30px;
+        padding: 6px 12px;
+        border: 1px solid rgb(255 255 255 / 0.1);
+        border-radius: 999px;
+        background: rgb(255 255 255 / 0.05);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgb(255 255 255 / 0.72);
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--emerald-400);
+      }
+
+      .dot.danger {
+        background: var(--red-500);
+        animation: pulse 1.6s ease-in-out infinite;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 42px;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 650;
+        transition:
+          transform 0.18s ease,
+          background 0.18s ease,
+          border-color 0.18s ease;
+      }
+
+      .button:hover {
+        transform: translateY(-1px);
+      }
+
+      .button.primary {
+        background: var(--red-600);
+        box-shadow: 0 18px 35px rgb(127 29 29 / 0.4);
+      }
+
+      .button.primary:hover {
+        background: var(--red-500);
+      }
+
+      .button.ghost {
+        border: 1px solid rgb(255 255 255 / 0.15);
+        background: rgb(255 255 255 / 0.05);
+      }
+
+      .button.ghost:hover {
+        background: rgb(255 255 255 / 0.1);
+      }
+
+      .main {
+        position: relative;
+        padding: 24px;
+      }
+
+      .idle {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 340px;
+        padding: 64px 20px;
+        border: 1px solid rgb(255 255 255 / 0.1);
+        border-radius: 16px;
+        background: rgb(15 23 42 / 0.4);
+        text-align: center;
+      }
+
+      .idle-mark {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 64px;
+        height: 64px;
+        margin-bottom: 16px;
+        border-radius: 999px;
+        background: rgb(16 185 129 / 0.1);
+        box-shadow: inset 0 0 0 1px rgb(16 185 129 / 0.4);
+        color: var(--emerald-400);
+      }
+
+      .idle-mark::before {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        content: "";
+        background: rgb(16 185 129 / 0.2);
+        animation: ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+      }
+
+      .eyebrow {
+        font-size: 12px;
+        font-weight: 750;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: var(--emerald-400);
+      }
+
+      .idle h2 {
+        margin-top: 8px;
+        font-size: clamp(24px, 4vw, 32px);
+      }
+
+      .idle p:last-child {
+        max-width: 680px;
+        margin-top: 6px;
+        color: rgb(255 255 255 / 0.5);
+        font-size: 14px;
+      }
+
+      .summary {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding: 20px;
+        border: 1px solid rgb(239 68 68 / 0.3);
+        border-radius: 16px;
+        background: linear-gradient(
+          90deg,
+          rgb(69 10 10 / 0.4),
+          rgb(15 23 42 / 0.6),
+          rgb(15 23 42 / 0.6)
+        );
+        box-shadow: 0 18px 40px rgb(0 0 0 / 0.24);
+      }
+
+      .summary-icon {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        flex: 0 0 auto;
+        border-radius: 12px;
+        background: rgb(239 68 68 / 0.2);
+        box-shadow: inset 0 0 0 1px rgb(239 68 68 / 0.4);
+        color: var(--red-400);
+        animation: pulse 1.8s ease-in-out infinite;
+      }
+
+      .summary-patient {
+        min-width: 180px;
+      }
+
+      .summary-patient p:first-child,
+      .column-title p:first-child,
+      .stat p:first-child,
+      .operator-info p:first-child {
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .summary-patient p:first-child {
+        color: var(--red-300);
+      }
+
+      .summary-patient h2 {
+        font-size: 18px;
+      }
+
+      .summary-patient p:last-child,
+      .stat p:first-child,
+      .column-title p:first-child {
+        color: rgb(255 255 255 / 0.42);
+      }
+
+      .summary-patient p:last-child {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+      }
+
+      .stat {
+        gap: 10px;
+        min-height: 54px;
+        padding: 8px 12px;
+        border: 1px solid rgb(255 255 255 / 0.05);
+        border-radius: 8px;
+        background: rgb(255 255 255 / 0.03);
+      }
+
+      .stat svg {
+        flex: 0 0 auto;
+        color: var(--blue-400);
+      }
+
+      .stat.danger svg,
+      .stat.danger p:last-child {
+        color: var(--red-200);
+      }
+
+      .stat p:last-child {
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .channels {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px;
+        margin-top: 32px;
+      }
+
+      .column {
+        padding: 20px;
+        border: 1px solid rgb(255 255 255 / 0.1);
+        border-radius: 16px;
+        background: rgb(15 23 42 / 0.4);
+        box-shadow: inset 0 0 0 1px rgb(59 130 246 / 0.18);
+      }
+
+      .column.red {
+        box-shadow: inset 0 0 0 1px rgb(239 68 68 / 0.22);
+      }
+
+      .column header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+
+      .column-icon {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        background: rgb(59 130 246 / 0.1);
+        color: var(--blue-300);
+      }
+
+      .red .column-icon {
+        background: rgb(239 68 68 / 0.1);
+        color: var(--red-300);
+      }
+
+      .column-title {
+        align-items: flex-start;
+        flex: 1;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .column-title h3 {
+        font-size: 14px;
+      }
+
+      .column-title p:last-child {
+        font-size: 11px;
+        color: rgb(255 255 255 / 0.5);
+      }
+
+      .phone-wrap {
+        width: 100%;
+        max-width: 320px;
+        margin: 0 auto;
+      }
+
+      .phone-frame {
+        position: relative;
+        padding: 12px;
+        border-radius: 48px;
+        background: var(--slate-950);
+        box-shadow:
+          0 25px 50px rgb(0 0 0 / 0.5),
+          inset 0 0 0 1px rgb(255 255 255 / 0.1);
+      }
+
+      .phone-screen {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        aspect-ratio: 9 / 19;
+        border-radius: 38px;
+      }
+
+      .phone-screen.dark {
+        background: linear-gradient(180deg, #0f172a, #020617, #000);
+        color: #fff;
+      }
+
+      .phone-screen.light {
+        background: #fff;
+        color: #0f172a;
+      }
+
+      .phone-screen.emergency {
+        background: linear-gradient(180deg, var(--red-950), var(--red-900), #000);
+        color: #fff;
+      }
+
+      .notch {
+        position: absolute;
+        left: 50%;
+        top: 8px;
+        z-index: 5;
+        width: 112px;
+        height: 24px;
+        border-radius: 999px;
+        background: #000;
+        transform: translateX(-50%);
+      }
+
+      .phone-statusbar {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 24px 0;
+        font-size: 10px;
+        font-weight: 650;
+        opacity: 0.7;
+      }
+
+      .phone-content {
+        position: relative;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+      }
+
+      .call-content {
+        align-items: center;
+        justify-content: space-between;
+        padding: 32px 24px;
+      }
+
+      .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 24px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        box-shadow: inset 0 0 0 1px currentColor;
+      }
+
+      .status-badge::before {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        content: "";
+        background: currentColor;
+        animation: ping-dot 1.4s ease-out infinite;
+      }
+
+      .status-badge.info {
+        background: rgb(59 130 246 / 0.2);
+        color: var(--blue-300);
+      }
+
+      .status-badge.warn {
+        background: rgb(245 158 11 / 0.2);
+        color: var(--amber-300);
+      }
+
+      .status-badge.ok {
+        background: rgb(16 185 129 / 0.2);
+        color: var(--emerald-300);
+      }
+
+      .status-badge.danger {
+        background: rgb(239 68 68 / 0.25);
+        color: var(--red-200);
+      }
+
+      .call-top,
+      .contact-block,
+      .emergency-top,
+      .emergency-contact {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .call-top {
+        gap: 12px;
+        padding-top: 16px;
+      }
+
+      .call-top p {
+        font-size: 12px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgb(255 255 255 / 0.5);
+      }
+
+      .contact-block {
+        gap: 12px;
+        text-align: center;
+      }
+
+      .avatar-wrap {
+        position: relative;
+      }
+
+      .avatar-wrap.ringing::before,
+      .avatar-wrap.ringing::after {
+        position: absolute;
+        inset: -8px;
+        border-radius: 999px;
+        content: "";
+        background: rgb(59 130 246 / 0.3);
+        animation: ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+      }
+
+      .avatar-wrap.ringing::after {
+        inset: -20px;
+        background: rgb(59 130 246 / 0.1);
+        animation-delay: 0.25s;
+      }
+
+      .avatar {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 112px;
+        height: 112px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, var(--blue-500), var(--blue-700));
+        box-shadow: inset 0 0 0 4px rgb(255 255 255 / 0.1);
+        font-size: 24px;
+        font-weight: 750;
+      }
+
+      .contact-block h3 {
+        font-size: 20px;
+      }
+
+      .contact-block p {
+        font-size: 14px;
+        color: rgb(255 255 255 / 0.6);
+      }
+
+      .contact-block .phone-number {
+        margin-top: 4px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        color: rgb(255 255 255 / 0.8);
+      }
+
+      .timer {
+        margin-top: 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        color: var(--emerald-400);
+      }
+
+      .control-grid {
+        display: grid;
+        width: 100%;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+
+      .control-grid button {
+        flex-direction: column;
+        gap: 4px;
+        background: transparent;
+        color: rgb(255 255 255 / 0.72);
+        transition: color 0.18s ease;
+      }
+
+      .control-grid button:hover {
+        color: #fff;
+      }
+
+      .control-grid span:first-child {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 999px;
+        background: rgb(255 255 255 / 0.1);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+      }
+
+      .control-grid span:last-child {
+        font-size: 10px;
+      }
+
+      .hangup {
+        display: grid;
+        place-items: center;
+        width: 56px;
+        height: 56px;
+        border-radius: 999px;
+        background: var(--red-600);
+        box-shadow:
+          0 12px 28px rgb(127 29 29 / 0.6),
+          0 0 0 8px rgb(239 68 68 / 0.2);
+        transition: transform 0.18s ease;
+      }
+
+      .hangup:hover {
+        transform: scale(1.05);
+      }
+
+      .sms-header {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--slate-200);
+        background: rgb(255 255 255 / 0.96);
+      }
+
+      .sms-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .sms-header .status-badge {
+        box-shadow: inset 0 0 0 1px currentColor;
+      }
+
+      .sms-recipient {
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+      .sms-avatar {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, var(--slate-700), var(--slate-950));
+        color: #fff;
+        font-size: 14px;
+        font-weight: 750;
+      }
+
+      .sms-recipient p:first-child {
+        color: var(--slate-950);
+        font-size: 14px;
+        font-weight: 750;
+      }
+
+      .sms-recipient p:last-child {
+        color: var(--slate-500);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+      }
+
+      .sms-thread {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 12px;
+        overflow: hidden;
+        padding: 16px;
+        background: #f8fafc;
+      }
+
+      .sms-date {
+        text-align: center;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--slate-400);
+      }
+
+      .sms-bubble-wrap {
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .sms-bubble {
+        max-width: 85%;
+        padding: 10px 16px;
+        border-radius: 18px 18px 5px 18px;
+        background: var(--blue-600);
+        color: #fff;
+        box-shadow: 0 4px 12px rgb(15 23 42 / 0.12);
+        font-size: 14px;
+        line-height: 1.55;
+      }
+
+      .cursor {
+        display: inline-block;
+        width: 2px;
+        height: 12px;
+        margin-left: 2px;
+        vertical-align: -1px;
+        background: #fff;
+        animation: pulse 0.9s ease-in-out infinite;
+      }
+
+      .message-meta {
+        justify-content: flex-end;
+        gap: 4px;
+        margin-top: 6px;
+        color: #dbeafe;
+        font-size: 10px;
+      }
+
+      .compose-state {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        color: var(--slate-400);
+        font-size: 12px;
+      }
+
+      .compose-state span {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--blue-500);
+        animation: pulse 1s ease-in-out infinite;
+      }
+
+      .sms-input {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-top: 1px solid var(--slate-200);
+        background: #fff;
+      }
+
+      .sms-placeholder {
+        flex: 1;
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: var(--slate-100);
+        color: var(--slate-400);
+        font-size: 12px;
+      }
+
+      .send-btn {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        background: var(--blue-600);
+        color: #fff;
+      }
+
+      .emergency-content {
+        padding: 24px 20px;
+      }
+
+      .emergency-top {
+        gap: 8px;
+      }
+
+      .emergency-pill {
+        gap: 8px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: rgb(69 10 10 / 0.6);
+        box-shadow: inset 0 0 0 1px rgb(239 68 68 / 0.4);
+        color: var(--red-200);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+
+      .emergency-contact {
+        gap: 8px;
+        margin-top: 20px;
+        text-align: center;
+      }
+
+      .siren-avatar-wrap {
+        position: relative;
+      }
+
+      .siren-avatar-wrap.ringing::before {
+        position: absolute;
+        inset: -12px;
+        border-radius: 999px;
+        content: "";
+        background: rgb(239 68 68 / 0.3);
+        animation: ping 1.35s cubic-bezier(0, 0, 0.2, 1) infinite;
+      }
+
+      .siren-avatar {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 80px;
+        height: 80px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, var(--red-500), var(--red-800));
+        box-shadow: 0 0 0 6px rgb(239 68 68 / 0.3);
+      }
+
+      .emergency-contact h3 {
+        font-size: 16px;
+      }
+
+      .emergency-number {
+        color: var(--red-200);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+      }
+
+      .emergency-timer {
+        color: var(--red-300);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+      }
+
+      .warning-note {
+        justify-content: center;
+        gap: 4px;
+        margin-top: 14px;
+        padding: 7px 10px;
+        border: 1px solid rgb(234 179 8 / 0.4);
+        border-radius: 8px;
+        background: rgb(234 179 8 / 0.1);
+        color: var(--yellow-200);
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-align: center;
+        text-transform: uppercase;
+      }
+
+      .operator-info {
+        flex: 1;
+        margin-top: 12px;
+        padding: 12px;
+        border-radius: 12px;
+        background: rgb(0 0 0 / 0.4);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+      }
+
+      .operator-info p:first-child {
+        margin-bottom: 8px;
+        color: var(--red-300);
+      }
+
+      .row {
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 6px;
+        font-size: 11px;
+      }
+
+      .row dt {
+        color: rgb(255 255 255 / 0.5);
+      }
+
+      .row dd {
+        margin: 0;
+        text-align: right;
+        font-weight: 650;
+        color: rgb(255 255 255 / 0.9);
+      }
+
+      .row.danger dd {
+        color: var(--red-200);
+      }
+
+      .emergency-end {
+        display: flex;
+        justify-content: center;
+        margin-top: 14px;
+      }
+
+      .emergency-end .hangup {
+        width: 48px;
+        height: 48px;
+        box-shadow: 0 0 0 7px rgb(239 68 68 / 0.3);
+      }
+
+      .footer {
+        margin-top: 40px;
+        padding-top: 16px;
+        border-top: 1px solid rgb(255 255 255 / 0.05);
+        text-align: center;
+        font-size: 11px;
+      }
+
+      svg {
+        display: block;
+        width: 1.25rem;
+        height: 1.25rem;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+      }
+
+      .icon-lg {
+        width: 2rem;
+        height: 2rem;
+      }
+
+      .icon-sm {
+        width: 1rem;
+        height: 1rem;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      @keyframes ping {
+        75%,
+        100% {
+          opacity: 0;
+          transform: scale(1.7);
+        }
+      }
+
+      @keyframes ping-dot {
+        0% {
+          box-shadow: 0 0 0 0 currentColor;
+        }
+        70% {
+          box-shadow: 0 0 0 6px transparent;
+        }
+        100% {
+          box-shadow: 0 0 0 0 transparent;
+        }
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.55;
+        }
+      }
+
+      @media (max-width: 1100px) {
+        .channels {
+          grid-template-columns: 1fr;
+        }
+
+        .column {
+          max-width: 560px;
+          width: 100%;
+          margin: 0 auto;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .topbar-inner,
+        .main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+
+        .actions {
+          width: 100%;
+          justify-content: space-between;
+        }
+
+        .status-chip {
+          display: none;
+        }
+
+        .button {
+          flex: 1;
+        }
+
+        .summary {
+          align-items: stretch;
+        }
+
+        .stat,
+        .summary-patient {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="brand">
+            <div id="brandMark" class="brand-mark" aria-hidden="true"></div>
+            <div class="brand-title">
+              <h1>Simulacion de Respuesta ante Alerta Critica</h1>
+              <p>Centro de respuesta medica IoT · Monitoreo en tiempo real</p>
+            </div>
+          </div>
+          <div class="actions">
+            <div class="status-chip">
+              <span id="statusDot" class="dot"></span>
+              <span id="statusText">idle</span>
+            </div>
+            <button id="primaryAction" class="button primary" type="button"></button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <section id="idleView" class="idle">
+          <div class="idle-mark" id="idleMark" aria-hidden="true"></div>
+          <div>
+            <p class="eyebrow">Sistema en linea</p>
+            <h2>Esperando alerta critica</h2>
+            <p>
+              El centro de respuesta se activara automaticamente al recibir un trigger del sistema de monitoreo.
+            </p>
+          </div>
+        </section>
+
+        <section id="alertView" class="hidden" aria-live="polite">
+          <div class="summary">
+            <div class="summary-icon" id="summaryIcon" aria-hidden="true"></div>
+            <div class="summary-patient">
+              <p>Alerta activa</p>
+              <h2 data-field="patientName"></h2>
+              <p data-field="patientId"></p>
+            </div>
+            <div class="stat">
+              <span data-icon="activity"></span>
+              <div>
+                <p>Metrica</p>
+                <p data-field="criticalMetric"></p>
+              </div>
+            </div>
+            <div class="stat danger">
+              <span data-icon="alert-triangle"></span>
+              <div>
+                <p>Valor</p>
+                <p data-field="criticalValue"></p>
+              </div>
+            </div>
+            <div class="stat danger">
+              <span data-icon="shield-alert"></span>
+              <div>
+                <p>Severidad</p>
+                <p data-field="severity"></p>
+              </div>
+            </div>
+            <div class="stat">
+              <span data-icon="clock"></span>
+              <div>
+                <p>Detectada</p>
+                <p data-field="timestamp"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="channels">
+            <section class="column">
+              <header>
+                <div class="column-icon" data-icon="phone"></div>
+                <div class="column-title">
+                  <p>Canal 1</p>
+                  <h3>Llamada a Contacto</h3>
+                  <p>Notificacion telefonica al familiar</p>
+                </div>
+              </header>
+              <div class="phone-wrap">
+                <div class="phone-frame">
+                  <div class="phone-screen dark">
+                    <div class="notch"></div>
+                    <div class="phone-statusbar">
+                      <span>9:41</span>
+                      <span>●●●● 5G</span>
+                    </div>
+                    <div class="phone-content call-content">
+                      <div class="call-top">
+                        <span id="callBadge" class="status-badge info">Llamando...</span>
+                        <p>Contacto del paciente</p>
+                      </div>
+                      <div class="contact-block">
+                        <div id="contactAvatarWrap" class="avatar-wrap ringing">
+                          <div class="avatar" data-field="contactInitials"></div>
+                        </div>
+                        <div>
+                          <h3 data-field="contactName"></h3>
+                          <p data-field="contactRelationship"></p>
+                          <p class="phone-number" data-field="contactPhone"></p>
+                          <p id="contactTimer" class="timer hidden">00:00</p>
+                        </div>
+                      </div>
+                      <div class="control-grid">
+                        <button type="button">
+                          <span data-icon="mic-off"></span>
+                          <span>Silenciar</span>
+                        </button>
+                        <button type="button">
+                          <span data-icon="grid"></span>
+                          <span>Teclado</span>
+                        </button>
+                        <button type="button">
+                          <span data-icon="volume"></span>
+                          <span>Altavoz</span>
+                        </button>
+                      </div>
+                      <button id="hangContact" class="hangup" type="button" aria-label="Colgar llamada al contacto">
+                        <span data-icon="phone-off"></span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="column">
+              <header>
+                <div class="column-icon" data-icon="message-square"></div>
+                <div class="column-title">
+                  <p>Canal 2</p>
+                  <h3>SMS a Contacto</h3>
+                  <p>Alerta escrita automatica</p>
+                </div>
+              </header>
+              <div class="phone-wrap">
+                <div class="phone-frame">
+                  <div class="phone-screen light">
+                    <div class="notch"></div>
+                    <div class="phone-statusbar">
+                      <span>9:41</span>
+                      <span>●●●● 5G</span>
+                    </div>
+                    <div class="phone-content">
+                      <div class="sms-header">
+                        <div class="sms-header-row">
+                          <span id="smsBadge" class="status-badge info">Preparando SMS...</span>
+                          <span data-icon="message-square"></span>
+                        </div>
+                        <div class="sms-recipient">
+                          <div class="sms-avatar" data-field="contactInitials"></div>
+                          <div>
+                            <p data-field="contactName"></p>
+                            <p data-field="contactPhone"></p>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="sms-thread">
+                        <div id="smsDate" class="sms-date"></div>
+                        <div id="smsBubbleWrap" class="sms-bubble-wrap hidden">
+                          <div class="sms-bubble">
+                            <span id="smsText"></span><span id="smsCursor" class="cursor hidden"></span>
+                            <div class="message-meta">
+                              <span id="smsTime"></span>
+                              <span id="smsMetaIcon" data-icon="clock"></span>
+                            </div>
+                          </div>
+                        </div>
+                        <div id="composeState" class="compose-state">
+                          <span></span>
+                          Componiendo alerta automatica...
+                        </div>
+                      </div>
+                      <div class="sms-input">
+                        <div class="sms-placeholder">Mensaje SMS...</div>
+                        <button class="send-btn" type="button" aria-label="Enviar SMS">
+                          <span data-icon="send"></span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="column red">
+              <header>
+                <div class="column-icon" data-icon="siren"></div>
+                <div class="column-title">
+                  <p>Canal 3</p>
+                  <h3>Servicio de Emergencia</h3>
+                  <p>Coordinacion con operador 911</p>
+                </div>
+              </header>
+              <div class="phone-wrap">
+                <div class="phone-frame">
+                  <div class="phone-screen emergency">
+                    <div class="notch"></div>
+                    <div class="phone-statusbar">
+                      <span>9:41</span>
+                      <span>●●●● 5G</span>
+                    </div>
+                    <div class="phone-content emergency-content">
+                      <div class="emergency-top">
+                        <div class="emergency-pill">
+                          <span data-icon="siren"></span>
+                          Emergencia
+                        </div>
+                        <span id="emergencyBadge" class="status-badge info">Marcando emergencia...</span>
+                      </div>
+                      <div class="emergency-contact">
+                        <div id="emergencyAvatarWrap" class="siren-avatar-wrap ringing">
+                          <div class="siren-avatar" data-icon="siren-lg"></div>
+                        </div>
+                        <h3 data-field="emergencyServiceName"></h3>
+                        <p class="emergency-number" data-field="emergencyPhone"></p>
+                        <p id="emergencyTimer" class="emergency-timer hidden">00:00</p>
+                      </div>
+                      <div class="warning-note">
+                        <span data-icon="alert-triangle"></span>
+                        Simulacion visual - no se realiza llamada real
+                      </div>
+                      <div class="operator-info">
+                        <p>Info al operador</p>
+                        <dl>
+                          <div class="row">
+                            <dt>Paciente</dt>
+                            <dd data-field="patientLine"></dd>
+                          </div>
+                          <div class="row">
+                            <dt>Metrica</dt>
+                            <dd data-field="criticalMetric"></dd>
+                          </div>
+                          <div class="row danger">
+                            <dt>Valor</dt>
+                            <dd data-field="criticalValue"></dd>
+                          </div>
+                          <div class="row danger">
+                            <dt>Severidad</dt>
+                            <dd data-field="severity"></dd>
+                          </div>
+                          <div class="row">
+                            <dt>Hora</dt>
+                            <dd data-field="timestamp"></dd>
+                          </div>
+                        </dl>
+                      </div>
+                      <div class="emergency-end">
+                        <button id="hangEmergency" class="hangup" type="button" aria-label="Colgar emergencia">
+                          <span data-icon="phone-off"></span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <footer class="footer">
+          Entorno de simulacion · No se realizan llamadas ni envios SMS reales · Datos ficticios
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      const SAMPLE = {
+        patientName: "Juan Perez",
+        patientId: "PAC-001",
+        criticalMetric: "Frecuencia cardiaca",
+        criticalValue: "145 bpm",
+        severity: "Critica",
+        timestamp: "2026-07-06 14:35",
+        contactName: "Maria Perez",
+        contactRelationship: "Madre",
+        contactPhone: "+51 999 888 777",
+        smsMessage:
+          "Alerta critica: Juan Perez presenta una medicion anormal de frecuencia cardiaca: 145 bpm. Se recomienda atencion inmediata.",
+        emergencyServiceName: "Emergencias - Bomberos",
+        emergencyPhone: "116",
+      };
+
+      const icons = {
+        "activity": '<path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>',
+        "alert-triangle":
+          '<path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path>',
+        "check-check": '<path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path>',
+        "clock": '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>',
+        "grid": '<rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect>',
+        "heart":
+          '<path d="M19.5 12.6 12 20l-7.5-7.4a5 5 0 0 1 7.1-7.1l.4.4.4-.4a5 5 0 1 1 7.1 7.1Z"></path>',
+        "message-square": '<path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"></path>',
+        "mic-off":
+          '<line x1="2" x2="22" y1="2" y2="22"></line><path d="M18.9 14.9A7 7 0 0 1 5 12v-2"></path><path d="M12 19v3"></path><path d="M8 22h8"></path><path d="M15 9.3V5a3 3 0 0 0-5.1-2.1"></path>',
+        "phone":
+          '<path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 11.2 19 19.5 19.5 0 0 1 5 12.8 19.8 19.8 0 0 1 2.1 4.18 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.72c.12.9.32 1.78.6 2.63a2 2 0 0 1-.45 2.11L8 9.7a16 16 0 0 0 6.3 6.3l1.24-1.24a2 2 0 0 1 2.11-.45c.85.28 1.73.48 2.63.6A2 2 0 0 1 22 16.92z"></path>',
+        "phone-off":
+          '<path d="M10.68 13.31a16 16 0 0 0 3.99 3.99l1.24-1.24a2 2 0 0 1 2.11-.45c.85.28 1.73.48 2.63.6A2 2 0 0 1 22 18.2v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 11.2 20 19.5 19.5 0 0 1 4 12.8 19.8 19.8 0 0 1 .8 4.18 2 2 0 0 1 2.8 2h3a2 2 0 0 1 2 1.72c.12.9.32 1.78.6 2.63a2 2 0 0 1-.45 2.11L6.71 9.7"></path><line x1="22" x2="2" y1="2" y2="22"></line>',
+        "send": '<path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path>',
+        "shield-alert":
+          '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.68 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.8 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path>',
+        "siren":
+          '<path d="M7 18v-6a5 5 0 0 1 10 0v6"></path><path d="M5 21h14"></path><path d="M4 18h16"></path><path d="M21 12h1"></path><path d="M2 12h1"></path><path d="m4.93 4.93.7.7"></path><path d="m18.36 5.64.7-.7"></path><path d="M12 2v2"></path>',
+        "volume": '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>',
+      };
+
+      const state = {
+        status: "idle",
+        alert: null,
+        timers: [],
+        intervals: [],
+        contactStep: 0,
+        emergencyStep: 0,
+        smsStep: 0,
+        typed: "",
+        contactSeconds: 0,
+        emergencySeconds: 0,
+      };
+
+      const $ = (selector) => document.querySelector(selector);
+      const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+      function svg(name, className = "") {
+        return `<svg class="${className}" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
+      }
+
+      function installIcons() {
+        $$("[data-icon]").forEach((node) => {
+          const name = node.getAttribute("data-icon");
+          const iconName = name === "siren-lg" ? "siren" : name;
+          node.innerHTML = svg(iconName, name === "siren-lg" ? "icon-lg" : "icon-sm");
+        });
+        $("#brandMark").innerHTML = svg("siren");
+        $("#idleMark").innerHTML = svg("activity", "icon-lg");
+        $("#summaryIcon").innerHTML = svg("heart");
+      }
+
+      function initials(name) {
+        return name
+          .split(" ")
+          .filter(Boolean)
+          .map((part) => part[0])
+          .slice(0, 2)
+          .join("")
+          .toUpperCase();
+      }
+
+      function formatElapsed(seconds) {
+        const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
+        const ss = String(seconds % 60).padStart(2, "0");
+        return `${mm}:${ss}`;
+      }
+
+      function clearSchedules() {
+        state.timers.forEach(clearTimeout);
+        state.intervals.forEach(clearInterval);
+        state.timers = [];
+        state.intervals = [];
+      }
+
+      function schedule(callback, ms) {
+        const id = setTimeout(callback, ms);
+        state.timers.push(id);
+        return id;
+      }
+
+      function every(callback, ms) {
+        const id = setInterval(callback, ms);
+        state.intervals.push(id);
+        return id;
+      }
+
+      function updateStatusBadge(element, label, tone) {
+        element.className = `status-badge ${tone}`;
+        element.textContent = label;
+      }
+
+      function nowTime() {
+        return new Date().toLocaleTimeString("es-PE", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
+
+      function bindPayload(data) {
+        $$("[data-field]").forEach((node) => {
+          const key = node.getAttribute("data-field");
+          const values = {
+            ...data,
+            contactInitials: initials(data.contactName),
+            patientLine: `${data.patientName} (${data.patientId})`,
+          };
+          node.textContent = values[key] || "";
+        });
+      }
+
+      function updateShell() {
+        const active = state.status !== "idle";
+        $("#brandMark").classList.toggle("is-active", active);
+        $("#statusDot").classList.toggle("danger", active);
+        $("#statusText").textContent = state.status;
+
+        const action = $("#primaryAction");
+        action.className = active ? "button ghost" : "button primary";
+        action.innerHTML = active ? "Reiniciar" : `${svg("siren", "icon-sm")} Simular alerta critica`;
+        action.onclick = active ? reset : () => handleCriticalAlert(SAMPLE);
+
+        $("#idleView").classList.toggle("hidden", active);
+        $("#alertView").classList.toggle("hidden", !active);
+      }
+
+      function renderCall() {
+        const badge = $("#callBadge");
+        const timer = $("#contactTimer");
+        const avatar = $("#contactAvatarWrap");
+
+        if (state.contactStep === 0) {
+          updateStatusBadge(badge, "Llamando...", "info");
+          timer.classList.add("hidden");
+          avatar.classList.add("ringing");
+        } else if (state.contactStep === 1) {
+          updateStatusBadge(badge, "Conectando...", "warn");
+          timer.classList.add("hidden");
+          avatar.classList.add("ringing");
+        } else if (state.contactStep === 2) {
+          updateStatusBadge(badge, "Llamada simulada activa", "ok");
+          timer.classList.remove("hidden");
+          avatar.classList.remove("ringing");
+          timer.textContent = formatElapsed(state.contactSeconds);
+        } else {
+          updateStatusBadge(badge, "Llamada finalizada", "warn");
+          timer.classList.add("hidden");
+          avatar.classList.remove("ringing");
+        }
+      }
+
+      function renderSms() {
+        const badge = $("#smsBadge");
+        const bubble = $("#smsBubbleWrap");
+        const compose = $("#composeState");
+        const cursor = $("#smsCursor");
+        const metaIcon = $("#smsMetaIcon");
+
+        $("#smsDate").textContent = `Hoy · ${nowTime()}`;
+        $("#smsTime").textContent = nowTime();
+
+        if (state.smsStep === 0) {
+          updateStatusBadge(badge, "Preparando SMS...", "info");
+          bubble.classList.add("hidden");
+          compose.classList.remove("hidden");
+          cursor.classList.add("hidden");
+          $("#smsText").textContent = "";
+        } else if (state.smsStep === 1) {
+          updateStatusBadge(badge, "Enviando...", "warn");
+          bubble.classList.remove("hidden");
+          compose.classList.add("hidden");
+          cursor.classList.remove("hidden");
+          $("#smsText").textContent = state.typed;
+          metaIcon.innerHTML = svg("clock", "icon-sm");
+        } else {
+          updateStatusBadge(badge, "SMS simulado enviado", "ok");
+          bubble.classList.remove("hidden");
+          compose.classList.add("hidden");
+          cursor.classList.add("hidden");
+          $("#smsText").textContent = state.alert.smsMessage;
+          metaIcon.innerHTML = svg("check-check", "icon-sm");
+        }
+      }
+
+      function renderEmergency() {
+        const badge = $("#emergencyBadge");
+        const timer = $("#emergencyTimer");
+        const avatar = $("#emergencyAvatarWrap");
+
+        if (state.emergencyStep === 0) {
+          updateStatusBadge(badge, "Marcando emergencia...", "info");
+          timer.classList.add("hidden");
+          avatar.classList.add("ringing");
+        } else if (state.emergencyStep === 1) {
+          updateStatusBadge(badge, "Conectando con operador...", "warn");
+          timer.classList.add("hidden");
+          avatar.classList.add("ringing");
+        } else if (state.emergencyStep === 2) {
+          updateStatusBadge(badge, "Llamada de emergencia activa", "danger");
+          timer.classList.remove("hidden");
+          avatar.classList.remove("ringing");
+          timer.textContent = formatElapsed(state.emergencySeconds);
+        } else {
+          updateStatusBadge(badge, "Finalizada", "warn");
+          timer.classList.add("hidden");
+          avatar.classList.remove("ringing");
+        }
+      }
+
+      function renderAll() {
+        updateShell();
+        if (!state.alert) return;
+        bindPayload(state.alert);
+        renderCall();
+        renderSms();
+        renderEmergency();
+      }
+
+      function startSimulations() {
+        state.contactStep = 0;
+        state.emergencyStep = 0;
+        state.smsStep = 0;
+        state.typed = "";
+        state.contactSeconds = 0;
+        state.emergencySeconds = 0;
+        renderAll();
+
+        schedule(() => {
+          state.status = "running";
+          renderAll();
+        }, 400);
+
+        schedule(() => {
+          state.contactStep = 1;
+          renderCall();
+        }, 1800);
+
+        schedule(() => {
+          state.contactStep = 2;
+          state.contactSeconds = 0;
+          renderCall();
+          every(() => {
+            if (state.contactStep !== 2) return;
+            state.contactSeconds += 1;
+            renderCall();
+          }, 1000);
+        }, 3600);
+
+        schedule(() => {
+          state.smsStep = 1;
+          state.typed = "";
+          renderSms();
+          let index = 0;
+          every(() => {
+            if (state.smsStep !== 1) return;
+            index += 1;
+            state.typed = state.alert.smsMessage.slice(0, index);
+            renderSms();
+          }, 25);
+        }, 1200);
+
+        schedule(() => {
+          state.smsStep = 2;
+          renderSms();
+        }, 3200);
+
+        schedule(() => {
+          state.emergencyStep = 1;
+          renderEmergency();
+        }, 1500);
+
+        schedule(() => {
+          state.emergencyStep = 2;
+          state.emergencySeconds = 0;
+          renderEmergency();
+          every(() => {
+            if (state.emergencyStep !== 2) return;
+            state.emergencySeconds += 1;
+            renderEmergency();
+          }, 1000);
+        }, 3800);
+
+        schedule(() => {
+          state.status = "completed";
+          renderAll();
+        }, 6500);
+      }
+
+      function handleCriticalAlert(payload) {
+        if (!payload) return;
+        clearSchedules();
+        state.alert = { ...SAMPLE, ...payload };
+        state.status = "triggered";
+        startSimulations();
+      }
+
+      function reset() {
+        clearSchedules();
+        state.status = "idle";
+        state.alert = null;
+        state.contactStep = 0;
+        state.emergencyStep = 0;
+        state.smsStep = 0;
+        state.typed = "";
+        renderAll();
+      }
+
+      window.handleCriticalAlert = handleCriticalAlert;
+      window.addEventListener("critical-alert", (event) => {
+        if (event.detail) handleCriticalAlert(event.detail);
+      });
+
+      $("#hangContact").addEventListener("click", () => {
+        state.contactStep = 3;
+        renderCall();
+      });
+
+      $("#hangEmergency").addEventListener("click", () => {
+        state.emergencyStep = 3;
+        renderEmergency();
+      });
+
+      installIcons();
+      renderAll();
+    </script>
+  </body>
+</html>
