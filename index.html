@@ -1099,6 +1099,10 @@
             </div>
           </div>
           <div class="actions">
+            <button id="resetSimulation" class="button ghost" type="button">
+              <span data-icon="rotate-ccw"></span>
+              <span>Reiniciar vista</span>
+            </button>
             <div class="status-chip">
               <span id="statusDot" class="dot"></span>
               <span id="statusText">idle</span>
@@ -1391,6 +1395,8 @@
           '<path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 11.2 19 19.5 19.5 0 0 1 5 12.8 19.8 19.8 0 0 1 2.1 4.18 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.72c.12.9.32 1.78.6 2.63a2 2 0 0 1-.45 2.11L8 9.7a16 16 0 0 0 6.3 6.3l1.24-1.24a2 2 0 0 1 2.11-.45c.85.28 1.73.48 2.63.6A2 2 0 0 1 22 16.92z"></path>',
         "phone-off":
           '<path d="M10.68 13.31a16 16 0 0 0 3.99 3.99l1.24-1.24a2 2 0 0 1 2.11-.45c.85.28 1.73.48 2.63.6A2 2 0 0 1 22 18.2v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 11.2 20 19.5 19.5 0 0 1 4 12.8 19.8 19.8 0 0 1 .8 4.18 2 2 0 0 1 2.8 2h3a2 2 0 0 1 2 1.72c.12.9.32 1.78.6 2.63a2 2 0 0 1-.45 2.11L6.71 9.7"></path><line x1="22" x2="2" y1="2" y2="22"></line>',
+        "rotate-ccw":
+          '<path d="M3 2v6h6"></path><path d="M3 13a9 9 0 1 0 3-6.7L3 8"></path>',
         "send": '<path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path>',
         "shield-alert":
           '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.68 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.8 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path>',
@@ -1502,6 +1508,11 @@
         ].join("::");
       }
 
+      function getAlertTime(alert) {
+        const time = Date.parse(alert?.measuredAt || "");
+        return Number.isNaN(time) ? 0 : time;
+      }
+
       function getCriticalMetric(details) {
         if (details.length === 1) return details[0].split(":")[0] || "Alerta critica";
         if (details.length > 1) return `${details.length} alertas clinicas`;
@@ -1541,14 +1552,14 @@
       }
 
       function findNewCriticalAlert(responseData) {
-        const alerts = Array.isArray(responseData) ? responseData : [responseData];
+        const latestAlert = (Array.isArray(responseData) ? responseData : [responseData])
+          .filter((alert) => alert?.hasCriticalAlert === true)
+          .sort((a, b) => getAlertTime(b) - getAlertTime(a))[0];
 
-        return alerts.find((alert) => {
-          if (!alert || alert.hasCriticalAlert !== true) return false;
+        if (!latestAlert) return null;
 
-          const key = getAlertKey(alert);
-          return key && !state.seenCriticalAlertKeys.has(key);
-        });
+        const key = getAlertKey(latestAlert);
+        return key && !state.seenCriticalAlertKeys.has(key) ? latestAlert : null;
       }
 
       function bindPayload(data) {
@@ -1751,6 +1762,8 @@
         state.emergencyStep = 0;
         state.smsStep = 0;
         state.typed = "";
+        state.contactSeconds = 0;
+        state.emergencySeconds = 0;
         renderAll();
       }
 
@@ -1799,6 +1812,11 @@
       $("#hangEmergency").addEventListener("click", () => {
         state.emergencyStep = 3;
         renderEmergency();
+      });
+
+      $("#resetSimulation").addEventListener("click", () => {
+        reset();
+        checkCriticalAlerts();
       });
 
       installIcons();
